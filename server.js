@@ -75,6 +75,27 @@ app.get('/logs', (req, res) => {
     });
 });
 
+app.get('/playlist.m3u', async (req, res) => {
+    try {
+        const files = await fsp.readdir(PLAYLISTS_DIR);
+        const channels = files
+            .filter(f => f.endsWith('.m3u'))
+            .map(f => f.replace('.m3u', ''));
+
+        let m3u = '#EXTM3U\n';
+        for (const ch of channels) {
+            m3u += `#EXTINF:-1, ${ch}\n`;
+            m3u += `http://${req.headers.host}/hls/${ch}.m3u8\n`;
+        }
+
+        res.setHeader('Content-Type', 'application/x-mpegURL');
+        res.send(m3u);
+    } catch (e) {
+        console.error(e);
+        res.status(500).send('Error generating playlist');
+    }
+});
+
 function parseM3U(file) {
     try {
         const content = fs.readFileSync(file, 'utf-8');
